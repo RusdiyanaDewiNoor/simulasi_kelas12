@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tree Interaktif Simulasi IoT</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body, #app {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    #app {
+      width: 1195px;
+      height: 672px;
+      overflow: hidden;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes flowWater {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
+
+    @keyframes traverseNode {
+      0%, 100% { 
+        box-shadow: 0 0 25px #fbbf24;
+        transform: scale(1);
+      }
+      50% { 
+        box-shadow: 0 0 45px #fbbf24;
+        transform: scale(1.15);
+      }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.5s ease-out;
+    }
+
+    .slide-down {
+      animation: slideDown 0.5s ease-out;
+    }
+
+    .slide-up {
+      animation: slideUp 0.5s ease-out;
+    }
+
+    .card-hover {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .card-hover:hover {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-primary {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .code-editor {
+      font-family: 'Courier New', Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+
+    .tree-node {
+      transition: all 0.3s ease;
+    }
+
+    .tree-node:hover {
+      transform: scale(1.08);
+      z-index: 10;
+    }
+
+    .tree-node.active {
+      animation: traverseNode 1s ease-in-out;
+      z-index: 20;
+    }
+
+    .tree-line {
+      transition: all 0.3s ease;
+    }
+
+    .tree-line.active {
+      stroke: #fbbf24;
+      stroke-width: 4;
+      filter: drop-shadow(0 0 8px #fbbf24);
+    }
+
+    .led-indicator {
+      transition: all 0.4s ease;
+    }
+
+    .led-on {
+      filter: drop-shadow(0 0 15px currentColor);
+      animation: pulse 2s infinite;
+    }
+
+    .water-flow {
+      animation: flowWater 1.5s linear infinite;
+    }
+
+    .scrollable {
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(102, 126, 234, 0.6) rgba(255, 255, 255, 0.1);
+    }
+
+    .scrollable::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .scrollable::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+    }
+
+    .scrollable::-webkit-scrollbar-thumb {
+      background: rgba(102, 126, 234, 0.6);
+      border-radius: 4px;
+    }
+
+    .scrollable::-webkit-scrollbar-thumb:hover {
+      background: rgba(102, 126, 234, 0.9);
+    }
+
+    .lamp-glow {
+      filter: drop-shadow(0 0 20px #fbbf24);
+    }
+
+    .plant {
+      transition: all 0.5s ease;
+    }
+
+    .plant.watered {
+      filter: brightness(1.2) saturate(1.3);
+    }
+
+    .info-panel-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(5px);
+      z-index: 1000;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 60px;
+    }
+
+    .info-panel {
+      background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.9) 100%);
+      border-radius: 24px;
+      border: 4px solid rgba(102, 126, 234, 0.5);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+      max-width: 900px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="w-full h-full flex flex-col" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);"><!-- Header -->
+   <header class="px-6 py-3 flex items-center justify-between" style="background: linear-gradient(90deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0.2) 100%); backdrop-filter: blur(12px); border-bottom: 3px solid rgba(255,255,255,0.4); box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+    <div class="flex items-center gap-4"><button id="btn-home" class="hidden btn-primary px-4 py-2 rounded-xl text-white font-bold text-sm" style="background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%); border: 2px solid rgba(255,255,255,0.5);"> ← Kembali </button>
+     <div>
+      <h1 id="main-title" class="text-2xl font-bold text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">🌳 Tree Interaktif Simulasi Pengolahan Data</h1>
+      <p id="subtitle" class="text-white text-xs mt-1" style="opacity: 0.95; font-weight: 600;">Informatika Kelas 12 SMA | Algoritma dan Pemrograman</p>
+     </div>
+    </div>
+    <div class="flex items-center gap-3"><button id="btn-show-info" class="hidden btn-primary px-4 py-2 rounded-xl text-white font-bold text-sm" style="background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%); border: 2px solid rgba(255,255,255,0.5);"> 📖 Penjelasan </button>
+     <div id="header-status" class="hidden px-4 py-2 rounded-xl" style="background: rgba(255,255,255,0.25); backdrop-filter: blur(8px); border: 2px solid rgba(255,255,255,0.4);">
+      <div class="text-white text-xs font-semibold">
+       Status: Siap
+      </div>
+     </div>
+    </div>
+   </header><!-- Main Content -->
+   <main class="flex-1 overflow-hidden relative"><!-- HOME SCREEN -->
+    <div id="home-screen" class="w-full h-full flex items-center justify-center p-8">
+     <div class="max-w-5xl w-full fade-in">
+      <div class="text-center mb-8">
+       <div class="text-8xl mb-4">
+        
+       </div>
+       <h2 class="text-4xl font-bold text-white mb-3" style="text-shadow: 2px 2px 6px rgba(0,0,0,0.3);">Selamat Datang di Simulasi Tree IoT</h2>
+       <p class="text-xl text-white" style="opacity: 0.95;">Pelajari struktur data Tree dengan simulasi IoT real-time</p>
+      </div>
+      <div class="grid grid-cols-2 gap-6"><!-- Card Sistem Lampu Pintar -->
+       <div class="card-hover p-8 rounded-3xl" style="background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%); backdrop-filter: blur(15px); border: 4px solid rgba(255,255,255,0.4); box-shadow: 0 8px 30px rgba(0,0,0,0.2);" data-menu="lampu">
+        <div class="text-center">
+         <div class="text-7xl mb-4">
+          💡
+         </div>
+         <h3 class="text-3xl font-bold text-white mb-3" style="text-shadow: 1px 1px 3px rgba(0,0,0,0.3);">Sistem Lampu Pintar</h3>
+         <p class="text-white text-base mb-4" style="opacity: 0.9;">Kontrol otomatis lampu berdasarkan kondisi sensor cahaya dan suhu menggunakan Tree decision</p>
+         <div class="flex justify-center gap-3 mb-4"><span class="px-3 py-1 rounded-full text-xs font-bold text-white" style="background: rgba(254, 202, 87, 0.3); border: 2px solid #feca57;">Sensor Cahaya</span> <span class="px-3 py-1 rounded-full text-xs font-bold text-white" style="background: rgba(255, 107, 107, 0.3); border: 2px solid #ff6b6b;">Sensor Suhu</span>
+         </div>
+         <div class="px-4 py-2 rounded-xl text-white font-semibold" style="background: rgba(72, 187, 120, 0.3); border: 2px solid rgba(255,255,255,0.4);">
+          ✓ Tree Binary Decision
+         </div>
+        </div>
+       </div><!-- Card Sistem Penyiraman -->
+       <div class="card-hover p-8 rounded-3xl" style="background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%); backdrop-filter: blur(15px); border: 4px solid rgba(255,255,255,0.4); box-shadow: 0 8px 30px rgba(0,0,0,0.2);" data-menu="siram">
+        <div class="text-center">
+         <div class="text-7xl mb-4">
+          💧
+         </div>
+         <h3 class="text-3xl font-bold text-white mb-3" style="text-shadow: 1px 1px 3px rgba(0,0,0,0.3);">Sistem Penyiraman Otomatis</h3>
+         <p class="text-white text-base mb-4" style="opacity: 0.9;">Penyiraman otomatis tanaman berdasarkan kelembapan tanah dan suhu dengan Tree structure</p>
+         <div class="flex justify-center gap-3 mb-4"><span class="px-3 py-1 rounded-full text-xs font-bold text-white" style="background: rgba(72, 219, 251, 0.3); border: 2px solid #48dbfb;">Sensor Kelembapan</span> <span class="px-3 py-1 rounded-full text-xs font-bold text-white" style="background: rgba(255, 107, 107, 0.3); border: 2px solid #ff6b6b;">Sensor Suhu</span>
+         </div>
+         <div class="px-4 py-2 rounded-xl text-white font-semibold" style="background: rgba(72, 187, 120, 0.3); border: 2px solid rgba(255,255,255,0.4);">
+          ✓ Multi-Level Tree
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- LAMPU SCREEN -->
+    <div id="lampu-screen" class="hidden w-full h-full">
+     <div class="flex h-full gap-3 p-4"><!-- Left Panel - Tree Visualization -->
+      <div class="flex-1 flex flex-col gap-3"><!-- Tree Canvas -->
+       <div class="flex-1 rounded-2xl p-4 relative" style="background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%); border: 4px solid rgba(255,255,255,0.6); box-shadow: inset 0 4px 15px rgba(0,0,0,0.08);">
+        <div class="text-center mb-2">
+         <h3 class="text-lg font-bold" style="color: #667eea;">🌳 Visualisasi Tree - Sistem Lampu Pintar</h3>
+         <p class="text-xs text-gray-600">Binary Decision Tree untuk kontrol lampu otomatis</p>
+        </div>
+        <svg id="tree-lampu" width="100%" height="100%" style="min-height: 280px;"><!-- Tree will be drawn here -->
+        </svg>
+       </div><!-- Control Panel -->
+       <div class="p-4 rounded-2xl" style="background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%); backdrop-filter: blur(12px); border: 3px solid rgba(255,255,255,0.4);">
+        <div class="flex items-center justify-between gap-4">
+         <div class="flex gap-3"><button id="btn-run-lampu" class="btn-primary px-5 py-3 rounded-xl text-white font-bold text-sm" style="background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); border: 2px solid rgba(255,255,255,0.5);"> ▶️ Jalankan Program </button> <button id="btn-reset-lampu" class="btn-primary px-5 py-3 rounded-xl text-white font-bold text-sm" style="background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%); border: 2px solid rgba(255,255,255,0.5);"> ↺ Reset </button>
+         </div>
+         <div id="status-lampu" class="px-5 py-3 rounded-xl text-white font-semibold text-sm" style="background: rgba(255,255,255,0.25); border: 2px solid rgba(255,255,255,0.4);">
+          Status: Siap
+         </div>
+        </div>
+       </div>
+      </div><!-- Center Panel - Code Editor -->
+      <div class="w-96 flex flex-col gap-3">
+       <div class="flex-1 flex flex-col rounded-2xl overflow-hidden" style="background: #1a202c; border: 4px solid #2d3748; box-shadow: 0 8px 30px rgba(0,0,0,0.3);">
+        <div class="px-4 py-2 flex items-center justify-between" style="background: #2d3748; border-bottom: 2px solid #4a5568;"><span class="text-white font-bold text-sm">�� Editor Kode C++</span> <span class="text-xs text-green-400 font-semibold">● Live Update</span>
+        </div><textarea id="code-lampu" class="flex-1 code-editor scrollable p-3" style="background: #1a202c; color: #e2e8f0; border: none; outline: none; resize: none;" spellcheck="false">
+// Program Sistem Lampu Pintar
+// Struktur Data: Binary Decision Tree
+
+int lightLevel = 0;
+int temperature = 0;
+
+void setup() {
+  pinMode(9, OUTPUT); // LED Pin
+}
+
+void loop() {
+  // Baca sensor
+  lightLevel = analogRead(A0);
+  temperature = analogRead(A1) * 0.48;
+  
+  // Decision Tree Node 1 (Root)
+  if (lightLevel &lt; 300) {
+    // TRUE Branch - Cahaya redup
+    // Decision Tree Node 2
+    if (temperature &gt; 30) {
+      // Lampu 100% (panas &amp; gelap)
+      analogWrite(9, 255);
+    } else {
+      // Lampu 60% (normal &amp; gelap)
+      analogWrite(9, 153);
+    }
+  } else {
+    // FALSE Branch - Cahaya terang
+    // Decision Tree Node 3
+    if (temperature &gt; 30) {
+      // Lampu 30% (panas &amp; terang)
+      analogWrite(9, 76);
+    } else {
+      // Lampu OFF (normal &amp; terang)
+      analogWrite(9, 0);
+    }
+  }
+  
+  delay(1000);
+}</textarea>
+       </div><!-- Sensor Input -->
+       <div class="p-4 rounded-2xl" style="background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%); backdrop-filter: blur(12px); border: 3px solid rgba(255,255,255,0.4);">
+        <h4 class="text-white font-bold text-sm mb-3 text-center">🎛️ Input Sensor Manual</h4>
+        <div class="space-y-2">
+         <div><label class="text-white text-xs font-semibold">💡 Cahaya: <span id="light-val-lampu">500</span></label> <input type="range" id="light-slider-lampu" min="0" max="1000" value="500" class="w-full">
+         </div>
+         <div><label class="text-white text-xs font-semibold">🌡️ Suhu: <span id="temp-val-lampu">25</span>°C</label> <input type="range" id="temp-slider-lampu" min="15" max="40" value="25" class="w-full">
+         </div>
+        </div>
+       </div>
+      </div><!-- Right Panel - IoT Device -->
+      <div class="w-72 flex flex-col gap-3"><!-- IoT Virtual -->
+       <div class="flex-1 flex flex-col rounded-2xl p-5" style="background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%); backdrop-filter: blur(12px); border: 4px solid rgba(255,255,255,0.4);">
+        <h3 class="text-white font-bold text-base text-center mb-3">🏠 Perangkat IoT Lampu</h3><!-- Room Visualization -->
+        <div class="flex-1 rounded-xl p-6 relative" style="background: linear-gradient(180deg, #1a365d 0%, #2d3748 100%); border: 3px solid rgba(255,255,255,0.3);"><!-- Lamp -->
+         <div class="text-center mb-4">
+          <div id="lamp-icon" class="inline-block transition-all duration-500" style="font-size: 50px; opacity: 0.3;">
+           💡
+          </div>
+          <div id="lamp-status" class="text-white font-bold text-sm mt-2">
+           LAMPU: OFF
+          </div>
+          <div id="lamp-percentage" class="text-white text-xs">
+           Intensitas: 0%
+          </div>
+         </div><!-- Room Items -->
+         <div class="absolute bottom-5 left-5 text-3xl" style="opacity: 0.6;">
+          🪑
+         </div>
+         <div class="absolute bottom-5 right-5 text-3xl" style="opacity: 0.6;">
+          📚
+         </div>
+         <div class="absolute top-5 left-5 text-2xl" style="opacity: 0.6;">
+          🖼️
+         </div>
+         <div class="absolute top-5 right-5 text-2xl" style="opacity: 0.6;">
+          🪴
+         </div><!-- Light Effect Overlay -->
+         <div id="light-overlay" class="absolute inset-0 rounded-xl pointer-events-none transition-all duration-500" style="background: radial-gradient(circle at 50% 20%, rgba(254, 202, 87, 0) 0%, transparent 70%); opacity: 0;"></div>
+        </div>
+       </div><!-- Sensor Readings -->
+       <div class="p-3 rounded-2xl" style="background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%); backdrop-filter: blur(12px); border: 3px solid rgba(255,255,255,0.4);">
+        <h4 class="text-white font-bold text-xs mb-2 text-center">📊 Sensor Real-time</h4>
+        <div class="space-y-2">
+         <div class="p-2 rounded-lg text-center" style="background: rgba(254, 202, 87, 0.3); border: 2px solid #feca57;">
+          <div class="text-white font-bold text-xs">
+           💡 Cahaya
+          </div>
+          <div id="sensor-light-lampu" class="text-white font-bold text-base">
+           500
+          </div>
+         </div>
+         <div class="p-2 rounded-lg text-center" style="background: rgba(255, 107, 107, 0.3); border: 2px solid #ff6b6b;">
+          <div class="text-white font-bold text-xs">
+           🌡️ Suhu
+          </div>
+          <div id="sensor-temp-lampu" class="text-white font-bold text-base">
+           25°C
+          </div>
+         </div>
+        </div>
+       </div><!-- Feedback -->
+       <div id="feedback-lampu" class="p-2 rounded-xl text-center text-white text-xs font-semibold" style="background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%); border: 2px solid rgba(255,255,255,0.4);">
+        💡 Edit kode untuk update tree
+       </div>
+      </div>
+     </div>
+    </div><!-- SIRAM SCREEN -->
+    <div id="siram-screen" class="hidden w-full h-full">
+     <div class="flex h-full gap-3 p-4"><!-- Left Panel - Tree Visualization -->
+      <div class="flex-1 flex flex-col gap-3"><!-- Tree Canvas -->
+       <div class="flex-1 rounded-2xl p-4 relative" style="background: linear-gradient(135deg, #ffffff 0%, #f0fff4 100%); border: 4px solid rgba(255,255,255,0.6); box-shadow: inset 0 4px 15px rgba(0,0,0,0.08);">
+        <div class="text-center mb-2">
+         <h3 class="text-lg font-bold" style="color: #48bb78;">🌳 Visualisasi Tree - Sistem Penyiraman</h3>
+         <p class="text-xs text-gray-600">Multi-Level Decision Tree untuk penyiraman otomatis</p>
+        </div>
+        <svg id="tree-siram" width="100%" height="100%" style="min-height: 280px;"><!-- Tree will be drawn here -->
+        </svg>
+       </div><!-- Control Panel -->
+       <div class="p-4 rounded-2xl" style="background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%); backdrop-filter: blur(12px); border: 3px solid rgba(255,255,255,0.4);">
+        <div class="flex items-center justify-between gap-4">
+         <div class="flex gap-3"><button id="btn-run-siram" class="btn-primary px-5 py-3 rounded-xl text-white font-bold text-sm" style="background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); border: 2px solid rgba(255,255,255,0.5);"> ▶️ Jalankan Program </button> <button id="btn-reset-siram" class="btn-primary px-5 py-3 rounded-xl text-white font-bold text-sm" style="background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%); border: 2px solid rgba(255,255,255,0.5);"> ↺ Reset </button>
+         </div>
+         <div id="status-siram" class="px-5 py-3 rounded-xl text-white font-semibold text-sm" style="background: rgba(255,255,255,0.25); border: 2px solid rgba(255,255,255,0.4);">
+          Status: Siap
+         </div>
+        </div>
+       </div>
+      </div><!-- Center Panel - Code Editor -->
+      <div class="w-96 flex flex-col gap-3">
+       <div class="flex-1 flex flex-col rounded-2xl overflow-hidden" style="background: #1a202c; border: 4px solid #2d3748; box-shadow: 0 8px 30px rgba(0,0,0,0.3);">
+        <div class="px-4 py-2 flex items-center justify-between" style="background: #2d3748; border-bottom: 2px solid #4a5568;"><span class="text-white font-bold text-sm">💻 Editor Kode C++</span> <span class="text-xs text-green-400 font-semibold">● Live Update</span>
+        </div><textarea id="code-siram" class="flex-1 code-editor scrollable p-3" style="background: #1a202c; color: #e2e8f0; border: none; outline: none; resize: none;" spellcheck="false">
+// Program Sistem Penyiraman Otomatis
+// Struktur Data: Multi-Level Decision Tree
+
+int soilMoisture = 0;
+int temperature = 0;
+
+void setup() {
+  pinMode(10, OUTPUT); // Pump Pin
+}
+
+void loop() {
+  // Baca sensor
+  soilMoisture = analogRead(A0);
+  temperature = analogRead(A1) * 0.48;
+  
+  // Decision Tree Node 1 (Root)
+  if (soilMoisture &lt; 400) {
+    // TRUE Branch - Tanah kering
+    // Decision Tree Node 2
+    if (temperature &gt; 30) {
+      // Suhu panas - siram maksimal
+      // Decision Tree Node 4
+      if (soilMoisture &lt; 200) {
+        // Sangat kering - 100%
+        analogWrite(10, 255);
+      } else {
+        // Cukup kering - 70%
+        analogWrite(10, 178);
+      }
+    } else {
+      // Suhu normal - siram sedang
+      analogWrite(10, 128);
+    }
+  } else {
+    // FALSE Branch - Tanah lembab
+    // Decision Tree Node 3
+    if (temperature &gt; 30) {
+      // Panas tapi lembab - siram ringan
+      analogWrite(10, 64);
+    } else {
+      // Normal &amp; lembab - OFF
+      analogWrite(10, 0);
+    }
+  }
+  
+  delay(1000);
+}</textarea>
+       </div><!-- Sensor Input -->
+       <div class="p-4 rounded-2xl" style="background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%); backdrop-filter: blur(12px); border: 3px solid rgba(255,255,255,0.4);">
+        <h4 class="text-white font-bold text-sm mb-3 text-center">🎛️ Input Sensor Manual</h4>
+        <div class="space-y-2">
+         <div><label class="text-white text-xs font-semibold">💧 Kelembapan: <span id="moisture-val-siram">500</span></label> <input type="range" id="moisture-slider-siram" min="0" max="1000" value="500" class="w-full">
+         </div>
+         <div><label class="text-white text-xs font-semibold">🌡️ Suhu: <span id="temp-val-siram">25</span>°C</label> <input type="range" id="temp-slider-siram" min="15" max="40" value="25" class="w-full">
+         </div>
+        </div>
+       </div>
+      </div><!-- Right Panel - IoT Device -->
+      <div class="w-72 flex flex-col gap-3"><!-- IoT Virtual -->
+       <div class="flex-1 flex flex-col rounded-2xl p-5" style="background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%); backdrop-filter: blur(12px); border: 4px solid rgba(255,255,255,0.4);">
+        <h3 class="text-white font-bold text-base text-center mb-3">🪴 Perangkat IoT Penyiraman</h3><!-- Garden Visualization -->
+        <div class="flex-1 rounded-xl p-5 relative overflow-hidden" style="background: linear-gradient(180deg, #7dd3fc 0%, #86efac 50%, #854d0e 100%); border: 3px solid rgba(255,255,255,0.3);"><!-- Sky -->
+         <div class="absolute top-0 left-0 right-0 h-16 flex items-start justify-center">
+          <div class="text-4xl">
+           ☀️
+          </div>
+         </div><!-- Plants -->
+         <div class="absolute bottom-12 left-0 right-0 flex justify-around items-end">
+          <div id="plant-1" class="plant text-4xl" style="filter: brightness(0.9) saturate(0.8);">
+           🌱
+          </div>
+          <div id="plant-2" class="plant text-5xl" style="filter: brightness(0.9) saturate(0.8);">
+           🌿
+          </div>
+          <div id="plant-3" class="plant text-4xl" style="filter: brightness(0.9) saturate(0.8);">
+           🌱
+          </div>
+         </div><!-- Water System -->
+         <div class="absolute top-10 left-1/2 transform -translate-x-1/2">
+          <div class="text-2xl">
+           💧
+          </div>
+         </div><!-- Water Drops -->
+         <div id="water-drops" class="hidden absolute top-14 left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-2">
+          <div class="water-flow text-xl">
+           💧
+          </div>
+          <div class="water-flow text-xl" style="animation-delay: 0.3s;">
+           💧
+          </div>
+          <div class="water-flow text-xl" style="animation-delay: 0.6s;">
+           💧
+          </div>
+         </div><!-- Pump Status -->
+         <div class="absolute bottom-2 left-1/2 transform -translate-x-1/2">
+          <div id="pump-status" class="px-3 py-1 rounded-lg text-white font-bold text-xs text-center" style="background: rgba(0,0,0,0.5);">
+           POMPA: OFF
+          </div>
+         </div>
+        </div>
+       </div><!-- Sensor Readings -->
+       <div class="p-3 rounded-2xl" style="background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%); backdrop-filter: blur(12px); border: 3px solid rgba(255,255,255,0.4);">
+        <h4 class="text-white font-bold text-xs mb-2 text-center">📊 Sensor Real-time</h4>
+        <div class="space-y-2">
+         <div class="p-2 rounded-lg text-center" style="background: rgba(72, 219, 251, 0.3); border: 2px solid #48dbfb;">
+          <div class="text-white font-bold text-xs">
+           💧 Kelembapan
+          </div>
+          <div id="sensor-moisture-siram" class="text-white font-bold text-base">
+           500
+          </div>
+         </div>
+         <div class="p-2 rounded-lg text-center" style="background: rgba(255, 107, 107, 0.3); border: 2px solid #ff6b6b;">
+          <div class="text-white font-bold text-xs">
+           🌡️ Suhu
+          </div>
+          <div id="sensor-temp-siram" class="text-white font-bold text-base">
+           25°C
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </main><!-- Info Panel Overlay -->
+   <div id="info-overlay" class="info-panel-overlay hidden">
+    <div class="info-panel slide-down">
+     <div id="info-content"><!-- Content will be dynamically loaded -->
+     </div>
+    </div>
+   </div><!-- Footer -->
+   <footer class="px-6 py-2 text-center text-white text-xs" style="background: rgba(0,0,0,0.2); backdrop-filter: blur(10px); border-top: 2px solid rgba(255,255,255,0.3); opacity: 0.9; font-weight: 600;">
+    💡 Informatika Kelas 12 SMA | Tree Interaktif Simulasi IoT | Interactive Flat Panel © 2024
+   </footer>
+  </div>
+  <script>
+    const defaultConfig = {
+      main_title: "🌳 Tree Interaktif Simulasi Pengolahan Data",
+      subtitle: "Informatika Kelas 12 SMA | Algoritma dan Pemrograman"
+    };
+
+    // Global State
+    let currentScreen = 'home';
+    let codeUpdateTimeout = null;
+
+    // Info Panel Content
+    const infoPanelContent = {
+      lampu: `
+        <div class="p-8">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-3xl font-bold" style="color: #667eea;">💡 Sistem Lampu Pintar dengan Binary Decision Tree</h2>
+            <button id="btn-close-info" class="px-4 py-2 rounded-xl text-white font-bold" style="background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%); border: 2px solid rgba(255,255,255,0.5);">
+              ✕ Tutup
+            </button>
+          </div>
+          
+          <div class="space-y-4 text-gray-800">
+            <div class="p-4 rounded-xl" style="background: rgba(102, 126, 234, 0.1); border: 2px solid rgba(102, 126, 234, 0.3);">
+              <h3 class="font-bold text-lg mb-2" style="color: #667eea;">🎯 Tujuan Pembelajaran</h3>
+              <p class="text-sm leading-relaxed">Memahami implementasi Binary Decision Tree dalam sistem IoT untuk pengambilan keputusan otomatis berdasarkan kondisi sensor.</p>
+            </div>
+
+            <div class="p-4 rounded-xl" style="background: rgba(72, 187, 120, 0.1); border: 2px solid rgba(72, 187, 120, 0.3);">
+              <h3 class="font-bold text-lg mb-2" style="color: #48bb78;">🌳 Struktur Binary Decision Tree</h3>
+              <ul class="text-sm space-y-2">
+                <li><strong>Root Node:</strong> Kondisi awal (lightLevel < 300?)</li>
+                <li><strong>Left Branch (TRUE):</strong> Cahaya redup → Cek suhu</li>
+                <li><strong>Right Branch (FALSE):</strong> Cahaya terang → Cek suhu</li>
+                <li><strong>Leaf Nodes:</strong> Keputusan akhir intensitas lampu (0%, 30%, 60%, 100%)</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl" style="background: rgba(254, 202, 87, 0.1); border: 2px solid rgba(254, 202, 87, 0.3);">
+              <h3 class="font-bold text-lg mb-2" style="color: #f59e0b;">📊 Cara Kerja Sistem</h3>
+              <ol class="text-sm space-y-2 list-decimal list-inside">
+                <li>Sistem membaca nilai sensor cahaya dan suhu</li>
+                <li>Program melakukan traversal pada Binary Tree dari root</li>
+                <li>Setiap node melakukan evaluasi kondisi (TRUE/FALSE)</li>
+                <li>Path ditentukan berdasarkan hasil evaluasi</li>
+                <li>Leaf node menentukan intensitas lampu (PWM value)</li>
+                <li>IoT device (lampu) merespon sesuai keputusan tree</li>
+              </ol>
+            </div>
+
+            <div class="p-4 rounded-xl" style="background: rgba(66, 153, 225, 0.1); border: 2px solid rgba(66, 153, 225, 0.3);">
+              <h3 class="font-bold text-lg mb-2" style="color: #4299e1;">💻 Petunjuk Praktikum</h3>
+              <ul class="text-sm space-y-2">
+                <li>✏️ <strong>Edit Kode:</strong> Ubah nilai threshold (misal: 300 → 400) dan lihat perubahan tree</li>
+                <li>🎛️ <strong>Atur Sensor:</strong> Geser slider untuk simulasi kondisi berbeda</li>
+                <li>▶️ <strong>Jalankan:</strong> Klik tombol "Jalankan Program" untuk melihat traversal tree</li>
+                <li>👁️ <strong>Observasi:</strong> Perhatikan path yang dilalui dan hasil di IoT device</li>
+                <li>🔄 <strong>Eksperimen:</strong> Coba tambahkan kondisi baru pada tree structure</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl text-center" style="background: rgba(237, 137, 54, 0.1); border: 2px solid rgba(237, 137, 54, 0.3);">
+              <p class="text-sm font-semibold" style="color: #ed8936;">💡 Tips: Visualisasi tree akan otomatis update saat Anda mengedit kode!</p>
+            </div>
+          </div>
+        </div>
+      `,
+      siram: `
+        <div class="p-8">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-3xl font-bold" style="color: #48bb78;">💧 Sistem Penyiraman Otomatis dengan Multi-Level Tree</h2>
+            <button id="btn-close-info" class="px-4 py-2 rounded-xl text-white font-bold" style="background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%); border: 2px solid rgba(255,255,255,0.5);">
+              ✕ Tutup
+            </button>
+          </div>
+          
+          <div class="space-y-4 text-gray-800">
+            <div class="p-4 rounded-xl" style="background: rgba(72, 187, 120, 0.1); border: 2px solid rgba(72, 187, 120, 0.3);">
+              <h3 class="font-bold text-lg mb-2" style="color: #48bb78;">🎯 Tujuan Pembelajaran</h3>
+              <p class="text-sm leading-relaxed">Memahami implementasi Multi-Level Decision Tree yang lebih kompleks untuk sistem IoT penyiraman tanaman otomatis dengan multiple conditions.</p>
+            </div>
+
+            <div class="p-4 rounded-xl" style="background: rgba(72, 219, 251, 0.1); border: 2px solid rgba(72, 219, 251, 0.3);">
+              <h3 class="font-bold text-lg mb-2" style="color: #0abde3;">🌳 Struktur Multi-Level Decision Tree</h3>
+              <ul class="text-sm space-y-2">
+                <li><strong>Level 1 (Root):</strong> soilMoisture < 400? → Kondisi kelembapan tanah</li>
+                <li><strong>Level 2:</strong> temperature > 30? → Kondisi suhu lingkungan</li>
+                <li><strong>Level 3:</strong> soilMoisture < 200? → Sub-kondisi kelembapan (pada branch tertentu)</li>
+                <li><strong>Leaf Nodes:</strong> Keputusan intensitas pompa (0%, 25%, 50%, 70%, 100%)</li>
+                <li><strong>Kedalaman:</strong> Hingga 3 level dengan 5 leaf nodes</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl" style="background: rgba(254, 202, 87, 0.1); border: 2px solid rgba(254, 202, 87, 0.3);">
+              <h3 class="font-bold text-lg mb-2" style="color: #f59e0b;">📊 Cara Kerja Sistem</h3>
+              <ol class="text-sm space-y-2 list-decimal list-inside">
+                <li>Sensor kelembapan tanah dan suhu membaca kondisi lingkungan</li>
+                <li>Program melakukan traversal Multi-Level Tree dari root</li>
+                <li>Evaluasi bertingkat: Level 1 → Level 2 → Level 3 (jika perlu)</li>
+                <li>Setiap level menentukan branch yang akan diambil</li>
+                <li>Path lebih panjang untuk kondisi yang memerlukan analisis mendalam</li>
+                <li>Leaf node menentukan intensitas pompa air</li>
+                <li>IoT device (pompa) mengaktifkan penyiraman sesuai keputusan</li>
+              </ol>
+            </div>
+
+            <div class="p-4 rounded-xl" style="background: rgba(102, 126, 234, 0.1); border: 2px solid rgba(102, 126, 234, 0.3);">
+              <h3 class="font-bold text-lg mb-2" style="color: #667eea;">🔍 Analisis Kompleksitas Tree</h3>
+              <ul class="text-sm space-y-2">
+                <li><strong>Keuntungan Multi-Level:</strong> Dapat menangani kombinasi kondisi yang lebih kompleks</li>
+                <li><strong>Efisiensi:</strong> Tidak semua path harus mencapai level terdalam</li>
+                <li><strong>Fleksibilitas:</strong> Mudah menambah kondisi baru dengan menambah level</li>
+                <li><strong>Contoh Path:</strong> Root → TRUE → TRUE → TRUE (3 level evaluasi)</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl" style="background: rgba(66, 153, 225, 0.1); border: 2px solid rgba(66, 153, 225, 0.3);">
+              <h3 class="font-bold text-lg mb-2" style="color: #4299e1;">💻 Petunjuk Praktikum</h3>
+              <ul class="text-sm space-y-2">
+                <li>✏️ <strong>Edit Kode:</strong> Ubah threshold atau tambahkan nested if untuk level baru</li>
+                <li>🎛️ <strong>Atur Sensor:</strong> Coba berbagai kombinasi kelembapan dan suhu</li>
+                <li>▶️ <strong>Jalankan:</strong> Amati path traversal dan kedalaman tree yang dilalui</li>
+                <li>🌿 <strong>Observasi IoT:</strong> Lihat efek visual pada tanaman saat disiram</li>
+                <li>🔄 <strong>Eksperimen:</strong> Bandingkan efisiensi path pendek vs path panjang</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl text-center" style="background: rgba(237, 137, 54, 0.1); border: 2px solid rgba(237, 137, 54, 0.3);">
+              <p class="text-sm font-semibold" style="color: #ed8936;">💡 Tips: Tree visualization akan update real-time saat kode diedit. Perhatikan perubahan struktur!</p>
+            </div>
+          </div>
+        </div>
+      `
+    };
+
+    // Initialize
+    function init() {
+      setupMenuListeners();
+      setupLampuScreen();
+      setupSiramScreen();
+      setupInfoPanel();
+    }
+
+    function setupMenuListeners() {
+      // Home menu cards
+      document.querySelectorAll('.card-hover').forEach(card => {
+        card.addEventListener('click', function() {
+          const menu = this.dataset.menu;
+          showScreen(menu);
+        });
+      });
+
+      // Back button
+      document.getElementById('btn-home').addEventListener('click', () => {
+        showScreen('home');
+      });
+    }
+
+    function setupInfoPanel() {
+      const btnShowInfo = document.getElementById('btn-show-info');
+      const infoOverlay = document.getElementById('info-overlay');
+
+      btnShowInfo.addEventListener('click', () => {
+        const content = currentScreen === 'lampu' ? infoPanelContent.lampu : infoPanelContent.siram;
+        document.getElementById('info-content').innerHTML = content;
+        infoOverlay.classList.remove('hidden');
+
+        // Setup close button
+        setTimeout(() => {
+          document.getElementById('btn-close-info').addEventListener('click', closeInfoPanel);
+        }, 100);
+      });
+
+      // Close on overlay click
+      infoOverlay.addEventListener('click', (e) => {
+        if (e.target === infoOverlay) {
+          closeInfoPanel();
+        }
+      });
+    }
+
+    function closeInfoPanel() {
+      document.getElementById('info-overlay').classList.add('hidden');
+    }
+
+    function showScreen(screen) {
+      // Hide all screens
+      document.getElementById('home-screen').classList.add('hidden');
+      document.getElementById('lampu-screen').classList.add('hidden');
+      document.getElementById('siram-screen').classList.add('hidden');
+
+      // Show selected screen
+      if (screen === 'home') {
+        document.getElementById('home-screen').classList.remove('hidden');
+        document.getElementById('btn-home').classList.add('hidden');
+        document.getElementById('btn-show-info').classList.add('hidden');
+        document.getElementById('header-status').classList.add('hidden');
+        currentScreen = 'home';
+      } else if (screen === 'lampu') {
+        document.getElementById('lampu-screen').classList.remove('hidden');
+        document.getElementById('btn-home').classList.remove('hidden');
+        document.getElementById('btn-show-info').classList.remove('hidden');
+        document.getElementById('header-status').classList.remove('hidden');
+        currentScreen = 'lampu';
+        parseAndDrawTreeLampu();
+      } else if (screen === 'siram') {
+        document.getElementById('siram-screen').classList.remove('hidden');
+        document.getElementById('btn-home').classList.remove('hidden');
+        document.getElementById('btn-show-info').classList.remove('hidden');
+        document.getElementById('header-status').classList.remove('hidden');
+        currentScreen = 'siram';
+        parseAndDrawTreeSiram();
+      }
+    }
+
+    // ===== LAMPU SCREEN =====
+    function setupLampuScreen() {
+      // Sliders
+      const lightSlider = document.getElementById('light-slider-lampu');
+      const tempSlider = document.getElementById('temp-slider-lampu');
+
+      lightSlider.addEventListener('input', (e) => {
+        document.getElementById('light-val-lampu').textContent = e.target.value;
+        document.getElementById('sensor-light-lampu').textContent = e.target.value;
+      });
+
+      tempSlider.addEventListener('input', (e) => {
+        document.getElementById('temp-val-lampu').textContent = e.target.value;
+        document.getElementById('sensor-temp-lampu').textContent = e.target.value + '°C';
+      });
+
+      // Code editor - live update
+      const codeEditor = document.getElementById('code-lampu');
+      codeEditor.addEventListener('input', () => {
+        clearTimeout(codeUpdateTimeout);
+        codeUpdateTimeout = setTimeout(() => {
+          parseAndDrawTreeLampu();
+        }, 800);
+      });
+
+      // Buttons
+      document.getElementById('btn-run-lampu').addEventListener('click', runLampuProgram);
+      document.getElementById('btn-reset-lampu').addEventListener('click', resetLampu);
+    }
+
+    function parseAndDrawTreeLampu() {
+      const code = document.getElementById('code-lampu').value;
+      const svg = document.getElementById('tree-lampu');
+      const width = svg.clientWidth;
+      const height = svg.clientHeight || 320;
+
+      svg.innerHTML = '';
+
+      // Parse code to extract conditions
+      const conditions = extractConditionsFromCode(code);
+      
+      // Build tree structure based on parsed conditions
+      const tree = {
+        id: 'root',
+        label: conditions[0] || 'lightLevel < 300?',
+        x: width / 2,
+        y: 50,
+        children: [
+          {
+            id: 'left',
+            label: conditions[1] || 'temp > 30?',
+            x: width * 0.28,
+            y: 150,
+            branch: 'TRUE',
+            children: [
+              { id: 'll', label: 'Lampu 100%\n(255)', x: width * 0.18, y: 250, branch: 'TRUE', action: true },
+              { id: 'lr', label: 'Lampu 60%\n(153)', x: width * 0.38, y: 250, branch: 'FALSE', action: true }
+            ]
+          },
+          {
+            id: 'right',
+            label: conditions[2] || 'temp > 30?',
+            x: width * 0.72,
+            y: 150,
+            branch: 'FALSE',
+            children: [
+              { id: 'rl', label: 'Lampu 30%\n(76)', x: width * 0.62, y: 250, branch: 'TRUE', action: true },
+              { id: 'rr', label: 'Lampu OFF\n(0)', x: width * 0.82, y: 250, branch: 'FALSE', action: true }
+            ]
+          }
+        ]
+      };
+
+      drawNode(svg, tree);
+    }
+
+    function extractConditionsFromCode(code) {
+      const conditions = [];
+      
+      // Extract first if condition
+      const firstIf = code.match(/if\s*\(([^)]+)\)/);
+      if (firstIf) conditions.push(firstIf[1].trim() + '?');
+      
+      // Extract nested conditions
+      const nestedMatches = code.matchAll(/if\s*\(([^)]+)\)/g);
+      let count = 0;
+      for (const match of nestedMatches) {
+        if (count > 0 && count <= 2) {
+          conditions.push(match[1].trim() + '?');
+        }
+        count++;
+      }
+      
+      return conditions;
+    }
+
+    function drawNode(svg, node, parent = null) {
+      if (!node) return;
+
+      // Draw line from parent
+      if (parent) {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', parent.x);
+        line.setAttribute('y1', parent.y + 22);
+        line.setAttribute('x2', node.x);
+        line.setAttribute('y2', node.y - 22);
+        line.setAttribute('stroke', node.branch === 'TRUE' ? '#48bb78' : '#f56565');
+        line.setAttribute('stroke-width', '3');
+        line.setAttribute('opacity', '0.7');
+        line.classList.add('tree-line');
+        line.id = `line-${node.id}`;
+        svg.appendChild(line);
+
+        // Branch label
+        const midX = (parent.x + node.x) / 2;
+        const midY = (parent.y + node.y) / 2;
+        const branchText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        branchText.setAttribute('x', midX);
+        branchText.setAttribute('y', midY);
+        branchText.setAttribute('text-anchor', 'middle');
+        branchText.setAttribute('font-size', '10');
+        branchText.setAttribute('font-weight', 'bold');
+        branchText.setAttribute('fill', node.branch === 'TRUE' ? '#48bb78' : '#f56565');
+        branchText.textContent = node.branch === 'TRUE' ? 'T' : 'F';
+        svg.appendChild(branchText);
+      }
+
+      // Draw node
+      const nodeGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      nodeGroup.id = `node-${node.id}`;
+      nodeGroup.classList.add('tree-node');
+
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('x', node.x - 45);
+      rect.setAttribute('y', node.y - 22);
+      rect.setAttribute('width', '90');
+      rect.setAttribute('height', '44');
+      rect.setAttribute('rx', '8');
+      rect.setAttribute('fill', node.action ? '#48bb78' : '#667eea');
+      rect.setAttribute('stroke', '#fff');
+      rect.setAttribute('stroke-width', '2.5');
+      rect.setAttribute('opacity', '0.95');
+      nodeGroup.appendChild(rect);
+
+      const lines = node.label.split('\n');
+      lines.forEach((line, i) => {
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', node.x);
+        text.setAttribute('y', node.y + (lines.length === 1 ? 4 : -6 + i * 13));
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('font-size', '10');
+        text.setAttribute('font-weight', 'bold');
+        text.setAttribute('fill', '#fff');
+        text.textContent = line;
+        nodeGroup.appendChild(text);
+      });
+
+      svg.appendChild(nodeGroup);
+
+      // Draw children
+      if (node.children) {
+        node.children.forEach(child => drawNode(svg, child, node));
+      }
+    }
+
+    async function runLampuProgram() {
+      const code = document.getElementById('code-lampu').value;
+      const lightLevel = parseInt(document.getElementById('light-slider-lampu').value);
+      const temperature = parseInt(document.getElementById('temp-slider-lampu').value);
+
+      document.getElementById('status-lampu').textContent = 'Status: Menjalankan...';
+      document.getElementById('btn-run-lampu').disabled = true;
+
+      try {
+        const result = executeLampuLogic(code, lightLevel, temperature);
+        
+        await visualizeTraversal(result.path, 'lampu');
+
+        updateLampDevice(result.pwmValue);
+
+        document.getElementById('feedback-lampu').innerHTML = result.feedback;
+        document.getElementById('feedback-lampu').style.background = 'linear-gradient(135deg, #48bb78 0%, #38a169 100%)';
+        
+        document.getElementById('status-lampu').textContent = 'Status: Selesai ✓';
+      } catch (error) {
+        document.getElementById('feedback-lampu').innerHTML = '❌ Error: ' + error.message;
+        document.getElementById('feedback-lampu').style.background = 'linear-gradient(135deg, #f56565 0%, #e53e3e 100%)';
+        document.getElementById('status-lampu').textContent = 'Status: Error!';
+      }
+
+      document.getElementById('btn-run-lampu').disabled = false;
+    }
+
+    function executeLampuLogic(code, lightLevel, temperature) {
+      let pwmValue = 0;
+      let path = ['root'];
+      let feedback = '';
+
+      // Parse thresholds from code
+      const lightThreshold = parseInt((code.match(/lightLevel\s*<\s*(\d+)/) || [0, 300])[1]);
+      const tempThreshold = parseInt((code.match(/temperature\s*>\s*(\d+)/) || [0, 30])[1]);
+
+      if (lightLevel < lightThreshold) {
+        path.push('left');
+        if (temperature > tempThreshold) {
+          path.push('ll');
+          pwmValue = 255;
+          feedback = `✅ Cahaya redup (<${lightThreshold}) & Suhu panas (>${tempThreshold}°C)<br>🔆 Lampu 100%<br>📊 Path: Root → T → T`;
+        } else {
+          path.push('lr');
+          pwmValue = 153;
+          feedback = `✅ Cahaya redup (<${lightThreshold}) & Suhu normal (≤${tempThreshold}°C)<br>💡 Lampu 60%<br>📊 Path: Root → T → F`;
+        }
+      } else {
+        path.push('right');
+        if (temperature > tempThreshold) {
+          path.push('rl');
+          pwmValue = 76;
+          feedback = `✅ Cahaya terang (≥${lightThreshold}) & Suhu panas (>${tempThreshold}°C)<br>🔅 Lampu 30%<br>📊 Path: Root → F → T`;
+        } else {
+          path.push('rr');
+          pwmValue = 0;
+          feedback = `✅ Cahaya terang (≥${lightThreshold}) & Suhu normal (≤${tempThreshold}°C)<br>⚫ Lampu OFF<br>📊 Path: Root → F → F`;
+        }
+      }
+
+      return { pwmValue, path, feedback };
+    }
+
+    async function visualizeTraversal(path, screen) {
+      for (const nodeId of path) {
+        const nodeEl = document.getElementById(`node-${nodeId}`);
+        const lineEl = document.getElementById(`line-${nodeId}`);
+        
+        if (nodeEl) nodeEl.classList.add('active');
+        if (lineEl) lineEl.classList.add('active');
+
+        await sleep(800);
+
+        if (nodeEl) nodeEl.classList.remove('active');
+        if (lineEl) lineEl.classList.remove('active');
+      }
+    }
+
+    function updateLampDevice(pwmValue) {
+      const percentage = Math.round((pwmValue / 255) * 100);
+      const lampIcon = document.getElementById('lamp-icon');
+      const lampStatus = document.getElementById('lamp-status');
+      const lampPercentage = document.getElementById('lamp-percentage');
+      const lightOverlay = document.getElementById('light-overlay');
+
+      lampPercentage.textContent = `Intensitas: ${percentage}%`;
+
+      if (pwmValue === 0) {
+        lampIcon.style.opacity = '0.3';
+        lampIcon.style.fontSize = '50px';
+        lampStatus.textContent = 'LAMPU: OFF';
+        lightOverlay.style.opacity = '0';
+        lampIcon.classList.remove('lamp-glow');
+      } else {
+        const opacity = 0.3 + (percentage / 100) * 0.7;
+        const size = 50 + (percentage / 100) * 25;
+        
+        lampIcon.style.opacity = opacity;
+        lampIcon.style.fontSize = size + 'px';
+        lampStatus.textContent = 'LAMPU: ON';
+        lightOverlay.style.opacity = percentage / 100;
+        lightOverlay.style.background = `radial-gradient(circle at 50% 20%, rgba(254, 202, 87, ${opacity}) 0%, transparent 70%)`;
+        
+        if (percentage >= 30) lampIcon.classList.add('lamp-glow');
+      }
+    }
+
+    function resetLampu() {
+      document.getElementById('light-slider-lampu').value = 500;
+      document.getElementById('temp-slider-lampu').value = 25;
+      document.getElementById('light-val-lampu').textContent = '500';
+      document.getElementById('temp-val-lampu').textContent = '25';
+      document.getElementById('sensor-light-lampu').textContent = '500';
+      document.getElementById('sensor-temp-lampu').textContent = '25°C';
+      
+      updateLampDevice(0);
+      
+      document.getElementById('feedback-lampu').innerHTML = '💡 Edit kode untuk update tree';
+      document.getElementById('feedback-lampu').style.background = 'linear-gradient(135deg, #4299e1 0%, #3182ce 100%)';
+      document.getElementById('status-lampu').textContent = 'Status: Siap';
+
+      parseAndDrawTreeLampu();
+    }
+
+    // ===== SIRAM SCREEN =====
+    function setupSiramScreen() {
+      const moistureSlider = document.getElementById('moisture-slider-siram');
+      const tempSlider = document.getElementById('temp-slider-siram');
+
+      moistureSlider.addEventListener('input', (e) => {
+        document.getElementById('moisture-val-siram').textContent = e.target.value;
+        document.getElementById('sensor-moisture-siram').textContent = e.target.value;
+      });
+
+      tempSlider.addEventListener('input', (e) => {
+        document.getElementById('temp-val-siram').textContent = e.target.value;
+        document.getElementById('sensor-temp-siram').textContent = e.target.value + '°C';
+      });
+
+      // Code editor - live update
+      const codeEditor = document.getElementById('code-siram');
+      codeEditor.addEventListener('input', () => {
+        clearTimeout(codeUpdateTimeout);
+        codeUpdateTimeout = setTimeout(() => {
+          parseAndDrawTreeSiram();
+        }, 800);
+      });
+
+      document.getElementById('btn-run-siram').addEventListener('click', runSiramProgram);
+      document.getElementById('btn-reset-siram').addEventListener('click', resetSiram);
+    }
+
+    function parseAndDrawTreeSiram() {
+      const code = document.getElementById('code-siram').value;
+      const svg = document.getElementById('tree-siram');
+      const width = svg.clientWidth;
+      const height = svg.clientHeight || 320;
+
+      svg.innerHTML = '';
+
+      // Parse conditions from code
+      const conditions = extractConditionsFromCodeSiram(code);
+
+      const tree = {
+        id: 'root',
+        label: conditions[0] || 'moisture\n< 400?',
+        x: width / 2,
+        y: 50,
+        children: [
+          {
+            id: 'left',
+            label: conditions[1] || 'temp\n> 30?',
+            x: width * 0.28,
+            y: 140,
+            branch: 'TRUE',
+            children: [
+              {
+                id: 'll',
+                label: conditions[2] || 'moisture\n< 200?',
+                x: width * 0.14,
+                y: 230,
+                branch: 'TRUE',
+                children: [
+                  { id: 'lll', label: '100%', x: width * 0.10, y: 300, branch: 'TRUE', action: true },
+                  { id: 'llr', label: '70%', x: width * 0.25, y: 300, branch: 'FALSE', action: true }
+                ]
+              },
+              { id: 'lr', label: '50%', x: width * 0.42, y: 230, branch: 'FALSE', action: true }
+            ]
+          },
+          {
+            id: 'right',
+            label: conditions[3] || 'temp\n> 30?',
+            x: width * 0.72,
+            y: 140,
+            branch: 'FALSE',
+            children: [
+              { id: 'rl', label: '25%', x: width * 0.64, y: 230, branch: 'TRUE', action: true },
+              { id: 'rr', label: 'OFF', x: width * 0.80, y: 230, branch: 'FALSE', action: true }
+            ]
+          }
+        ]
+      };
+
+      drawNode(svg, tree);
+    }
+
+    function extractConditionsFromCodeSiram(code) {
+      const conditions = [];
+      
+      // Extract all if conditions
+      const ifMatches = code.matchAll(/if\s*\(([^)]+)\)/g);
+      for (const match of ifMatches) {
+        const condition = match[1].trim();
+        // Format condition with line break for better display
+        const formatted = condition.replace(/(\w+)\s*([<>]=?)\s*(\d+)/, '$1\n$2 $3?');
+        conditions.push(formatted);
+      }
+      
+      return conditions;
+    }
+
+    async function runSiramProgram() {
+      const code = document.getElementById('code-siram').value;
+      const soilMoisture = parseInt(document.getElementById('moisture-slider-siram').value);
+      const temperature = parseInt(document.getElementById('temp-slider-siram').value);
+
+      document.getElementById('status-siram').textContent = 'Status: Menjalankan...';
+      document.getElementById('btn-run-siram').disabled = true;
+
+      try {
+        const result = executeSiramLogic(code, soilMoisture, temperature);
+        
+        await visualizeTraversal(result.path, 'siram');
+
+        updatePumpDevice(result.pwmValue);
+        
+        document.getElementById('status-siram').textContent = 'Status: Selesai ✓';
+      } catch (error) {
+        document.getElementById('status-siram').textContent = 'Status: Error!';
+      }
+
+      document.getElementById('btn-run-siram').disabled = false;
+    }
+
+    function executeSiramLogic(code, soilMoisture, temperature) {
+      let pwmValue = 0;
+      let path = ['root'];
+      let feedback = '';
+
+      if (soilMoisture < 400) {
+        path.push('left');
+        if (temperature > 30) {
+          path.push('ll');
+          if (soilMoisture < 200) {
+            path.push('lll');
+            pwmValue = 255;
+            feedback = '✅ Tanah sangat kering (<200) & Panas<br>💦 Pompa 100%<br>📊 Path: Root → T → T → T';
+          } else {
+            path.push('llr');
+            pwmValue = 178;
+            feedback = '✅ Tanah kering (200-400) & Panas<br>💧 Pompa 70%<br>📊 Path: Root → T → T → F';
+          }
+        } else {
+          path.push('lr');
+          pwmValue = 128;
+          feedback = '✅ Tanah kering (<400) & Normal<br>💧 Pompa 50%<br>📊 Path: Root → T → F';
+        }
+      } else {
+        path.push('right');
+        if (temperature > 30) {
+          path.push('rl');
+          pwmValue = 64;
+          feedback = '✅ Tanah lembab (≥400) & Panas<br>💦 Pompa 25%<br>📊 Path: Root → F �� T';
+        } else {
+          path.push('rr');
+          pwmValue = 0;
+          feedback = '✅ Tanah lembab (≥400) & Normal<br>⚫ Pompa OFF<br>📊 Path: Root → F → F';
+        }
+      }
+
+      return { pwmValue, path, feedback };
+    }
+
+    function updatePumpDevice(pwmValue) {
+      const percentage = Math.round((pwmValue / 255) * 100);
+      const pumpStatus = document.getElementById('pump-status');
+      const waterDrops = document.getElementById('water-drops');
+      const plants = document.querySelectorAll('.plant');
+
+      if (pwmValue === 0) {
+        pumpStatus.textContent = 'POMPA: OFF';
+        pumpStatus.style.background = 'rgba(0,0,0,0.5)';
+        waterDrops.classList.add('hidden');
+        
+        plants.forEach(plant => {
+          plant.classList.remove('watered');
+          plant.style.filter = 'brightness(0.9) saturate(0.8)';
+          plant.style.transform = 'scale(1)';
+        });
+      } else {
+        pumpStatus.textContent = `POMPA: ON (${percentage}%)`;
+        pumpStatus.style.background = 'linear-gradient(135deg, #48dbfb 0%, #0abde3 100%)';
+        waterDrops.classList.remove('hidden');
+
+        // Animasi tanaman berdasarkan intensitas penyiraman
+        const brightness = 0.9 + (percentage / 100) * 0.3;
+        const saturation = 0.8 + (percentage / 100) * 0.5;
+        const scale = 1 + (percentage / 100) * 0.15;
+
+        plants.forEach((plant, index) => {
+          plant.classList.add('watered');
+          plant.style.filter = `brightness(${brightness}) saturate(${saturation})`;
+          plant.style.transform = `scale(${scale})`;
+          
+          // Efek bergoyang untuk tanaman
+          setTimeout(() => {
+            plant.style.transition = 'all 0.5s ease';
+            plant.style.transform = `scale(${scale}) rotate(${index % 2 === 0 ? 3 : -3}deg)`;
+          }, 100 * index);
+          
+          setTimeout(() => {
+            plant.style.transform = `scale(${scale}) rotate(0deg)`;
+          }, 500 + 100 * index);
+        });
+      }
+    }
+
+    function resetSiram() {
+      document.getElementById('moisture-slider-siram').value = 500;
+      document.getElementById('temp-slider-siram').value = 25;
+      document.getElementById('moisture-val-siram').textContent = '500';
+      document.getElementById('temp-val-siram').textContent = '25';
+      document.getElementById('sensor-moisture-siram').textContent = '500';
+      document.getElementById('sensor-temp-siram').textContent = '25°C';
+      
+      updatePumpDevice(0);
+      
+      document.getElementById('status-siram').textContent = 'Status: Siap';
+
+      parseAndDrawTreeSiram();
+    }
+
+    // Utility functions
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // Element SDK Implementation
+    async function onConfigChange(config) {
+      document.getElementById('main-title').textContent = config.main_title || defaultConfig.main_title;
+      document.getElementById('subtitle').textContent = config.subtitle || defaultConfig.subtitle;
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ["main_title", config.main_title || defaultConfig.main_title],
+        ["subtitle", config.subtitle || defaultConfig.subtitle]
+      ]);
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      init();
+
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities,
+          mapToEditPanelValues
+        });
+      }
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b7f273bf06d3bdd',t:'MTc2NzQwODI1NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
