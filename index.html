@@ -610,18 +610,25 @@ void loop() {
             </div>
 
             <div class="p-4 rounded-xl" style="background: rgba(66, 153, 225, 0.1); border: 2px solid rgba(66, 153, 225, 0.3);">
-              <h3 class="font-bold text-lg mb-2" style="color: #4299e1;">💻 Petunjuk Kegiatan</h3>
+              <h3 class="font-bold text-lg mb-2" style="color: #4299e1;">Petunjuk Simulasi</h3>
               <ul class="text-sm space-y-2">
-                <li>✏️ <strong>Edit Kode:</strong> Ubah nilai <i>threshold</i> (misal: 300 → 400) dan lihat perubahan <i>tree</i></li>
-                <li>🎛️ <strong>Atur Sensor:</strong> Geser <i>slider</i> untuk simulasi kondisi berbeda</li>
-                <li>▶️ <strong>Jalankan:</strong> Klik tombol "Jalankan Program" untuk melihat <i>traversal tree</i></li>
-                <li>👁️ <strong>Observasi:</strong> Perhatikan <i>path</i> yang dilalui dan hasil di <i>IoT device</i></li>
-                <li>🔄 <strong>Eksperimen:</strong> Coba tambahkan kondisi baru pada struktur <i>tree</i></li>
+                <li>1. Editlah kode program pada bagian <strong>Editor Kode C++</strong> berikut.</li>
+                <li>// Decision Tree Node 1 (Root)</li>
+                <li>// if (lightLevel < 300)</li>
+                <li>// Decision Tree Node 2</li>
+                <li>if (temperature > 30)</li>
+                <li>// Decision Tree Node 3</li>
+                <li>if (temperature > 30)</li>
+                <li>Hal ini dilakukan untuk menentukan batas nilai cahaya dan suhu pada setiap percabangan <i>tree</i>.</li>
+                <li>2. Masukkan nilai <strong>Cahaya</strong> dan <strong>Suhu</strong> secara manual menggunakan <i>slider</i> yang tersedia untuk mensimulasikan berbagai kondisi lingkungan.</li>
+                <li>3. Klik tombol <strong>Jalankan Program</strong> untuk memperbarui visualisasi <i>tree</i> berdasarkan perubahan yang telah dilakukan pada kode program.</li>
+                <li>4. Amati jalur percabangan yang dipilih oleh sistem dan perubahan kondisi lampu yang ditampilkan pada perangkat IoT.</li>
+                <li>5.	Bandingkan hasil yang diperoleh dari setiap kombinasi nilai <strong>Cahaya</strong> dan <strong>Suhu</strong>, lalu identifikasi hubungan antara data masukan beserta keputusan yang dihasilkan.</li>
               </ul>
             </div>
 
             <div class="p-4 rounded-xl text-center" style="background: rgba(237, 137, 54, 0.1); border: 2px solid rgba(237, 137, 54, 0.3);">
-              <p class="text-sm font-semibold" style="color: #ed8936;">💡 Tip: Visualisasi <i>tree</i> akan otomatis diperbarui saat kamu mengedit kode!</p>
+              <p class="text-sm font-semibold" style="color: #ed8936;">💡 Tip: Visualisasi <i>tree</i> akan otomatis diperbarui saat kamu mengedit kode program!</p>
             </div>
           </div>
         </div>
@@ -676,18 +683,29 @@ void loop() {
             </div>
 
             <div class="p-4 rounded-xl" style="background: rgba(66, 153, 225, 0.1); border: 2px solid rgba(66, 153, 225, 0.3);">
-              <h3 class="font-bold text-lg mb-2" style="color: #4299e1;">💻 Petunjuk Praktikum</h3>
+              <h3 class="font-bold text-lg mb-2" style="color: #4299e1;">Petunjuk Simulasi</h3>
               <ul class="text-sm space-y-2">
-                <li>✏️ <strong>Edit Kode:</strong> Ubah <i>threshold</i> atau tambahkan <i>nested if</i> untuk level baru</li>
-                <li>🎛️ <strong>Atur Sensor:</strong> Coba berbagai kombinasi kelembapan dan suhu</li>
-                <li>▶️ <strong>Jalankan:</strong> Amati <i>path traversal</i> dan kedalaman <i>tree</i> yang dilalui</li>
-                <li>🌿 <strong>Observasi IoT:</strong> Lihat efek visual pada tanaman saat disiram</li>
-                <li>🔄 <strong>Eksperimen:</strong> Bandingkan efisiensi <i>path</i> pendek dengan <i>path</i> panjang</li>
+                <li>1. Editlah kode program pada bagian <strong>Editor Kode C++</strong> berikut.</li>
+                <li>// Decision Tree Node 1 (Root)</li>
+                <li>if (soilMoisture < 400)</li>
+                <li>// Decision Tree Node 2</li>
+                <li>if (temperature > 30)</li>
+                <li>// Decision Tree Node 4</li>
+                <li>if (soilMoisture < 200)</li>
+                <li>// Decision Tree Node 3</li>
+                <li>if (temperature > 30)</li>
+                <li> Hal ini dilakukan untuk menentukan batas nilai kelembapan tanah dan suhu pada setiap tingkat percabangan <i>tree</i>.</li>
+                <li>2. Masukkan nilai <strong>Kelembapan</strong> dan <strong>Suhu</strong> secara manual menggunakan <i>slider</i> yang tersedia untuk mensimulasikan berbagai kondisi lingkungan.</li>
+                <li>3. Klik tombol <strong>Jalankan Program</strong> untuk memperbarui visualisasi <i>tree</i> berdasarkan perubahan yang telah dilakukan pada kode program.</li>
+                <li>4. Amati jalur percabangan yang dipilih oleh sistem mulai dari simpul akar (<i>root</i>) hingga keputusan akhir yang ditampilkan pada perangkat IoT penyiraman.</li>
+                <li>5. Perhatikan perubahan tingkat penyiraman yang dihasilkan, lalu hubungkan hasil tersebut dengan kondisi <strong>Kelembapan</strong> dan <strong>Suhu</strong> yang dimasukkan.</li>
+                <li>6. Ulangi pengujian dengan mengubah nilai batas pada kode program atau nilai sensor untuk mengeksplorasi berbagai kemungkinan keputusan yang dapat dihasilkan oleh struktur <i>multi level tree</i>.</li>
+                <li>7.	Bandingkan hasil pengujian pada setiap tingkat percabangan untuk mengetahui cara struktur <i>multi level tree</i> mengolah data secara bertahap hingga menghasilkan keputusan penyiraman.</li>
               </ul>
             </div>
 
             <div class="p-4 rounded-xl text-center" style="background: rgba(237, 137, 54, 0.1); border: 2px solid rgba(237, 137, 54, 0.3);">
-              <p class="text-sm font-semibold" style="color: #ed8936;">💡 Tis: Visualisasi <i>tree</i> akan diperbarui secara <i>real-time</i> saat kode diedit. Perhatikan perubahan struktur!</p>
+              <p class="text-sm font-semibold" style="color: #ed8936;">💡 Tip: Visualisasi <i>tree</i> akan diperbarui secara <i>real-time</i> saat kode diedit. Perhatikan perubahan struktur!</p>
             </div>
           </div>
         </div>
